@@ -15,6 +15,7 @@ function saveDecode(raw,preserveDay=false){
  const owned=[...new Set([FREE_SKIN,...d.owned.filter(isActiveSkin)])].sort((a,b)=>a-b);
  const day=typeof d.progress.daily?.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.progress.daily.day)&&(preserveDay||d.progress.daily.day>=localDay())?d.progress.daily.day:localDay();
  const daily=freshDaily(day);if(day===d.progress.daily?.day){for(const k of DAILY_METRICS)daily.counts[k]=Math.min(DAILY_TASKS[k].target,saveInt(d.progress.daily.counts?.[k]));daily.claimed=Array.isArray(d.progress.daily.claimed)?[...new Set(d.progress.daily.claimed.filter(k=>dayTasks(day).includes(k)&&daily.counts[k]>=DAILY_TASKS[k].target))]:[];}
+ daily.insuranceClaimed=dailyInsuranceClaims(d.progress.daily?.insuranceClaimed,daily.claimed);
  const levels={};for(const k of upgradeKeys)levels[k]=saveInt(d.levels[k],5);
  return {version:2,stamp:x.stamp,...(typeof x.syncId==='string'&&/^[a-z0-9-]{1,80}$/.test(x.syncId)?{syncId:x.syncId}:{}),...(Array.isArray(x.syncParents)?{syncParents:[...new Set(x.syncParents.filter(k=>typeof k==='string'&&/^[a-z0-9-]{1,80}$/.test(k)))].slice(0,20)}:{}),data:{wallet:saveInt(d.wallet),best:saveInt(d.best),levels,owned,selected:owned.includes(d.selected)?d.selected:FREE_SKIN,progress:{xp:saveInt(d.progress.xp),daily},revive:normalizeReviveDaily(d.revive,preserveDay&&typeof d.revive?.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.revive.day)?d.revive.day:localDay()),insurance:saveInt(d.insurance,1000000),quality:['auto','low','high'].includes(d.quality)?d.quality:'auto'}};
  }catch(e){return null;}
@@ -72,11 +73,13 @@ function saveMergeProgress(base,local,remote){
   levels[k]=Math.max(l.levels[k],r.levels[k]);
   for(let i=b.levels[k];i<Math.min(l.levels[k],r.levels[k]);i++)wallet+=upgradeCosts[i];
  }
- const insurance=l.insurance+r.insurance-b.insurance;
+ let insurance=l.insurance+r.insurance-b.insurance;
  const day=[b.progress.daily.day,l.progress.daily.day,r.progress.daily.day].sort().at(-1),daily=freshDaily(day);
  const bd=b.progress.daily,ld=l.progress.daily,rd=r.progress.daily;
  let xp=l.progress.xp+r.progress.xp-b.progress.xp;
  if(ld.day===rd.day){
+  // Count each actually granted daily insurance reward once; old saves have no markers.
+  for(const k of (ld.insuranceClaimed||[]))if((rd.insuranceClaimed||[]).includes(k)&&!(bd.day===ld.day&&(bd.insuranceClaimed||[]).includes(k)))insurance-=DAILY_TASKS[k].insurance||0;
   for(const k of ld.claimed)if(rd.claimed.includes(k)&&!(bd.day===ld.day&&bd.claimed.includes(k)))xp-=DAILY_TASKS[k].xp;
  }else if(ld.day===bd.day||rd.day===bd.day){
   // If one branch has advanced to another day, old daily claims are no longer
@@ -90,6 +93,7 @@ function saveMergeProgress(base,local,remote){
   daily.counts[k]=Math.min(DAILY_TASKS[k].target,Math.max(0,left+right-before));
  }
  daily.claimed=[...new Set([...(bd.day===day?bd.claimed:[]),...(ld.day===day?ld.claimed:[]),...(rd.day===day?rd.claimed:[])])].sort();
+ daily.insuranceClaimed=dailyInsuranceClaims([...(bd.day===day?(bd.insuranceClaimed||[]):[]),...(ld.day===day?(ld.insuranceClaimed||[]):[]),...(rd.day===day?(rd.insuranceClaimed||[]):[])],daily.claimed);
  const reviveDay=[b.revive.day,l.revive.day,r.revive.day].sort().at(-1);
  const prior=b.revive.day===reviveDay?b.revive.used:0;
  const used=(l.revive.day===reviveDay?l.revive.used:prior)+(r.revive.day===reviveDay?r.revive.used:prior)-prior;

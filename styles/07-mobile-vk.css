@@ -209,3 +209,9 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 /* Account sync state; only visible inside VK. */
 #saveSyncStatus,#saveSyncResult{display:block;color:#dcc49a;font:11px/1.3 Georgia,serif;overflow-wrap:anywhere}#saveSyncResult{margin:4px 0}#saveSyncStatus[hidden],#saveSyncResult[hidden]{display:none!important}
+
+/* Insurance inventory beside the persistent coin wallet. */
+#mainMenu .menuCurrency{white-space:nowrap;gap:6px}
+#mainMenu .menuInsurance{display:inline-flex;align-items:center;gap:5px;border-left:1px solid #c09a5e80;padding-left:9px;margin-left:3px}
+#mainMenu .menuInsurance svg{width:20px;height:24px;flex:none}
+@media(max-width:760px),(max-height:540px){#mainMenu .menuCurrency{gap:4px;padding:5px 7px;font-size:15px;min-width:0}#mainMenu .menuInsurance{gap:3px;padding-left:5px;margin-left:1px}#mainMenu .menuInsurance svg{width:15px;height:18px}}

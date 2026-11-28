@@ -10,4 +10,4 @@ const lazy=JSON.parse(read('src/platform/assets.js').match(/const LAZY_GAME_ASSE
 html=html.replace(/<script src="src\/main\.js[^"\n]*"><\/script>/,m=>lazy.map(p=>'<script>\n'+read(p)+'\n</script>').join('\n')+'\n'+m);
 html=html.replace(/<script src="([^"\n]+)"><\/script>/g,(_,p)=>'<script>\n'+read(p.split('?')[0])+'\n</script>');
 mkdirSync(resolve(root,'dist'),{recursive:true});
-const out=resolve(root,'dist/Crazy-Horse-v3.7.11.html');writeFileSync(out,html);console.log(out);
+const out=resolve(root,'dist/Crazy-Horse-v3.7.12.html');writeFileSync(out,html);console.log(out);

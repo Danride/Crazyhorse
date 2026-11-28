@@ -32,6 +32,7 @@ assert(run('landscapeHudFor(844,390,true)&&landscapeHudFor(568,320,false)&&!land
 run('innerWidth=844;innerHeight=390;resize()');assert(run('$("game").classList.contains("landscapeHud")'));
 run('innerWidth=390;innerHeight=844;resize()');assert(run('!$("game").classList.contains("landscapeHud")'));
 run('innerWidth=800;innerHeight=600;resize()');
+assert(run('(()=>{const old=JSON.parse(JSON.stringify(playerProgress)),n=insuranceCount,day=localDay();playerProgress.daily=freshDaily(day);const k=dayTasks(day).find(k=>DAILY_TASKS[k].insurance);playerProgress.daily.counts[k]=DAILY_TASKS[k].target;const ok=claimDaily(k)&&insuranceCount===n+1&&!claimDaily(k)&&$("menuInsuranceCount").textContent===String(n+1)&&$("insuranceCount").textContent===String(n+1)&&saveDecode(JSON.stringify(saveCurrent)).data.progress.daily.insuranceClaimed.includes(k);playerProgress=old;insuranceCount=n;saveCommit();updateInsuranceHUD();return ok;})()'));
 assert.equal(run('startupReady'),true);
 assert(run('reviveRemaining()===3&&normalizeReviveDaily({day:localDay(),used:99}).used===3'));
 assert(run('mergeReviveDaily({day:localDay(),used:1},{day:localDay(),used:2}).used===2'));

@@ -39,7 +39,7 @@ function drawInsurance(c){
  const fallback=[[.85,.65,.36],[.72,.52,.31],[.57,.37,.20],[.47,.13,.10]];
  placeModel(x,z,yaw,()=>{for(const p of insuranceMesh){const [a,b,d,mat]=p;let paint=fallback[mat];if(insuranceTexture&&mat<2){const u=clamp(.5+a*.4642857,.005,.995),v=clamp(.512195-b*.317073,.005,.995);paint=[u,(mat+v)*.5,INSURANCE_MATERIAL];}vertex([x+a*s,y+b*s,z+d*s],paint);}});
 }
-function updateInsuranceHUD(){const el=$('insuranceCount');if(el)el.textContent=String(insuranceCount);}
+function updateInsuranceHUD(){for(const id of ['insuranceCount','menuInsuranceCount']){const el=$(id);if(el)el.textContent=String(insuranceCount);}}
 function collectInsurance(c){
  if(c.dead)return false;
  const old=insuranceCount;insuranceCount++;
