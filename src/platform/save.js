@@ -2,7 +2,7 @@
 // A single versioned snapshot keeps wallet, inventory, and upgrades consistent.
 // Local journal + VK cloud, reconciled against the last confirmed common revision.
 const SAVE_CLOUD_KEY='crazy_horse_save_v2',SAVE_PREFIX='crazy-horse-save-v2:',SAVE_LEGACY_OWNER='crazy-horse-legacy-owner';
-let saveCloudHistory=[],saveCloudBase=null,saveBaseKnown=false,savePendingPush=null,saveConflictRemote=null,saveConflict=false,saveSyncMessage='',saveSyncQueued=false;
+let saveCloudHistory=[],saveCloudBase=null,saveBaseKnown=false,savePendingPush=null,saveSyncMessage='',saveSyncQueued=false;
 let saveLoading=false,saveLocalKey=SAVE_PREFIX+'browser',saveCurrent=null,saveCloudRead=false,saveCloudBusy=false,savePullBusy=false,saveCloudSent='',saveNextTry=0,saveNextPush=0,saveGateUntil=0,saveLastTick=0,saveLocalOK=true;
 function saveAccount(){
  const s=(window.location?.search||'')+'&'+(window.location?.hash||'');const m=s.match(/(?:^|[?&#])vk_user_id=(\d+)(?:&|$)/);
@@ -26,10 +26,10 @@ function saveApply(s){
 }
 function saveWriteLocal(s){
  if(!saveLocalKey){saveLocalOK=false;return false;}
- try{localStorage.setItem(saveLocalKey,JSON.stringify({...s,syncLocal:{known:saveBaseKnown,base:saveCloudBase,history:saveCloudHistory,pending:savePendingPush,conflict:saveConflict,remote:saveConflictRemote}}));saveLocalOK=true;return true;}catch(e){saveLocalOK=false;return false;}
+ try{localStorage.setItem(saveLocalKey,JSON.stringify({...s,syncLocal:{known:saveBaseKnown,base:saveCloudBase,history:saveCloudHistory,pending:savePendingPush}}));saveLocalOK=true;return true;}catch(e){saveLocalOK=false;return false;}
 }
 function saveSetGate(on){saveLoading=on;const b=$('menuStart');if(b)b.disabled=on;}
-function saveSyncStatus(message){saveSyncMessage=message;const el=$('saveSyncStatus'),result=$('saveSyncResult'),actions=$('saveSyncActions');if(el){el.textContent=message;el.hidden=!vkEnvironment();}if(result){result.textContent=message;result.hidden=!vkEnvironment();}if(actions)actions.hidden=!saveConflict;const details=$('saveSyncDetails');if(details){const describe=x=>x?'Монеты '+x.data.wallet+' · XP '+x.data.progress.xp+' · страховки '+x.data.insurance+' · скины '+x.data.owned.length+' · рекорд '+x.data.best+' м':'нет копии';details.textContent=saveConflict?'Устройство: '+describe(saveCurrent)+' / Облако: '+describe(saveConflictRemote):'';}const useCloud=$('saveUseCloud');if(useCloud)useCloud.disabled=!saveConflictRemote;}
+function saveSyncStatus(message){saveSyncMessage=message;const el=$('saveSyncStatus'),result=$('saveSyncResult');if(el){el.textContent=message;el.hidden=!vkEnvironment();}if(result){result.textContent=message;result.hidden=!vkEnvironment();}}
 function saveArchive(local,remote,reason){if(!saveLocalKey)return false;try{const key=saveLocalKey+':recovery';let history=[];try{const old=JSON.parse(localStorage.getItem(key)||'[]');history=Array.isArray(old)?old:old?[old]:[];}catch(e){}localStorage.setItem(key,JSON.stringify([{local,remote,reason,at:Date.now()},...history].slice(0,5)));return true;}catch(e){return false;}}
 function saveRevKey(s){if(!s)return null;if(s.syncId)return s.syncId;let h=2166136261;for(const c of JSON.stringify(s.data))h=Math.imul(h^c.charCodeAt(0),16777619);return 'legacy-'+s.stamp.toString(36)+'-'+(h>>>0).toString(36);}
 function saveDescends(s,ancestor){return !!s&&!!ancestor&&(saveSame(s,ancestor)||(s.syncParents||[]).includes(saveRevKey(ancestor)));}
@@ -38,7 +38,7 @@ function saveSame(a,b){if(!a||!b)return a===b;return a.syncId&&b.syncId?a.syncId
 function saveDataSame(a,b){return !!a&&!!b&&JSON.stringify(a.data)===JSON.stringify(b.data);}
 function saveInitLocal(){
  const account=saveAccount();saveLocalKey=account==='vk-local'?null:SAVE_PREFIX+account;
- let saved=null,owner=null;try{const raw=saveLocalKey?JSON.parse(localStorage.getItem(saveLocalKey)||'null'):null;saved=saveDecode(raw,true);owner=localStorage.getItem(SAVE_LEGACY_OWNER);if(saved&&raw.syncLocal){const m=raw.syncLocal;saveCloudBase=saveDecode(m.base,true);saveBaseKnown=m.known===true&&(m.base===null||!!saveCloudBase);savePendingPush=saveDecode(m.pending,true);saveConflict=m.conflict===true;saveConflictRemote=saveDecode(m.remote,true);saveCloudHistory=Array.isArray(m.history)?m.history.map(x=>saveDecode(x,true)).filter(Boolean).slice(0,6):[];}}catch(e){}
+ let saved=null,owner=null;try{const raw=saveLocalKey?JSON.parse(localStorage.getItem(saveLocalKey)||'null'):null;saved=saveDecode(raw,true);owner=localStorage.getItem(SAVE_LEGACY_OWNER);if(saved&&raw.syncLocal){const m=raw.syncLocal;saveCloudBase=saveDecode(m.base,true);saveBaseKnown=m.known===true&&(m.base===null||!!saveCloudBase);savePendingPush=saveDecode(m.pending,true);saveCloudHistory=Array.isArray(m.history)?m.history.map(x=>saveDecode(x,true)).filter(Boolean).slice(0,6):[];}}catch(e){}
  if(saved){saveApply(saved);saveCurrent=saved;}
  else{
   // Old saves had no account scope. Migrate once, then never copy them to another account.
@@ -47,7 +47,7 @@ function saveInitLocal(){
  }
  try{if(!owner&&account!=='vk-local')localStorage.setItem(SAVE_LEGACY_OWNER,account);}catch(e){}
  saveWriteLocal(saveCurrent);
- if(vkEnvironment()){saveGateUntil=Date.now()+6500;saveSetGate(true);saveSyncStatus(saveConflict?'Конфликт сохранений · выбери версию в меню':'Подключение к облаку VK…');}else saveSyncStatus('');
+ if(vkEnvironment()){saveGateUntil=Date.now()+6500;saveSetGate(true);saveSyncStatus('Подключение к облаку VK…');}else saveSyncStatus('');
 }
 function saveCommit(){
  if(!saveCurrent)return false;
@@ -116,11 +116,12 @@ function saveRememberBase(remote){
 function saveAdopt(remote){
  saveCurrent=remote;saveRememberBase(remote);saveApply(remote);saveCommit();
 }
-function saveFlagConflict(remote,message){
- saveConflict=true;saveConflictRemote=remote;
- saveArchive(saveCurrent,remote,message);saveWriteLocal(saveCurrent);
- saveSetGate(true);saveSyncStatus(message+' · выбери версию в меню');
- return false;
+// Unresolvable concurrent changes: prefer local, keep a recovery copy when possible.
+function savePreferLocal(remote,reason){
+ saveArchive(saveCurrent,remote,reason);
+ saveCurrent=saveRevision(saveCapture(),Math.max(saveCurrent.stamp,remote?.stamp||0),[remote,saveCurrent]);
+ saveRememberBase(remote);
+ saveWriteLocal(saveCurrent);
 }
 async function saveSync(force=false){
  if(!vkReady||!saveCurrent||savePullBusy||saveCloudBusy){if(force)saveSyncQueued=true;return false;}
@@ -131,9 +132,6 @@ async function saveSync(force=false){
   const response=await saveReadRemote();
   if(!response.ok){saveSyncStatus(response.invalid?'Облачное сохранение повреждено · запись остановлена':'Нет связи с VK · прогресс пока на устройстве');return false;}
   const remote=response.remote;saveCloudRead=true;
-  if(saveConflict){
-   saveConflictRemote=remote;saveWriteLocal(saveCurrent);saveSetGate(true);saveSyncStatus('Конфликт сохранений · выбери версию в меню');return false;
-  }
   // Recover a write that reached VK even if the acknowledgement was lost.
   if(savePendingPush&&saveDescends(remote,savePendingPush))saveRememberBase(savePendingPush);
   if(!saveBaseKnown){
@@ -143,30 +141,34 @@ async function saveSync(force=false){
      if(!saveDataSame(saveCurrent,remote))saveArchive(saveCurrent,remote,'initial cloud import');
      saveAdopt(remote);
     }else{
-     // Old versions did not store their ancestor. Different legacy snapshots
-     // cannot be safely added. Keep both and ask rather than lose purchases.
-     return saveFlagConflict(remote,'Разные старые сохранения');
+     // Different legacy snapshots cannot be safely added. Prefer local.
+     savePreferLocal(remote,'legacy snapshots differ');
     }
    }else saveRememberBase(null);
   }else if(!saveSame(remote,saveCloudBase)){
    if(!saveSafeApply()){saveSyncStatus('Прогресс изменён на другом устройстве · сверка после заезда');return false;}
-   if(!remote)return saveFlagConflict(null,'Облачная копия отсутствует');
-   const direct=saveDescends(remote,saveCloudBase);
-   const common=direct?saveCloudBase:[remote,...saveCloudHistory].find(x=>saveDescends(saveCloudBase,x)&&saveDescends(remote,x));
-   const clean=saveSame(saveCurrent,saveCloudBase)||saveDataSame(saveCurrent,saveCloudBase);
-   if(!common){
-    // An idle device may have been offline longer than the bounded ancestry list.
-    // It has no unsent changes; the current cloud is authoritative, but keep a recovery copy.
-    if(clean&&saveCloudBase&&remote.stamp>=saveCloudBase.stamp){saveArchive(saveCurrent,remote,'refresh idle device');saveAdopt(remote);}
-    else return saveFlagConflict(remote,'Не найдено общее подтверждённое сохранение');
-   }
-   else if(direct&&clean)saveAdopt(remote);
-   else{
-    const merged=saveMergeProgress(common,saveCurrent,remote);
-    if(!merged)return saveFlagConflict(remote,'Одновременные изменения не удалось безопасно объединить');
-    const next=saveRevision(merged.data,merged.stamp,[remote,saveCurrent,saveCloudBase]);
-    saveArchive(saveCurrent,remote,'before automatic merge');
-    saveCurrent=next;saveRememberBase(remote);saveApply(next);saveCommit();
+   if(!remote){
+    savePreferLocal(null,'cloud snapshot missing');
+   }else{
+    const direct=saveDescends(remote,saveCloudBase);
+    const common=direct?saveCloudBase:[remote,...saveCloudHistory].find(x=>saveDescends(saveCloudBase,x)&&saveDescends(remote,x));
+    const clean=saveSame(saveCurrent,saveCloudBase)||saveDataSame(saveCurrent,saveCloudBase);
+    // A clean cache follows a newer cloud, except when a known common ancestor
+    // permits recovery of a competing write.
+    if(clean&&(direct||(!common&&(!saveCloudBase||remote.stamp>=saveCloudBase.stamp)))){
+     if(!direct)saveArchive(saveCurrent,remote,'refresh idle device');
+     saveAdopt(remote);
+    }else if(!common){
+     savePreferLocal(remote,'no common confirmed revision');
+    }else{
+     const merged=saveMergeProgress(common,saveCurrent,remote);
+     if(!merged)savePreferLocal(remote,'incompatible concurrent changes');
+     else{
+      const next=saveRevision(merged.data,merged.stamp,[remote,saveCurrent,saveCloudBase]);
+      saveArchive(saveCurrent,remote,'before automatic merge');
+      saveCurrent=next;saveRememberBase(remote);saveApply(next);saveCommit();
+     }
+    }
    }
   }
   // All changes are now based on the cloud revision just read.
@@ -188,38 +190,19 @@ async function saveSync(force=false){
   return true;
  }finally{
   savePullBusy=saveCloudBusy=false;
-  if(!saveConflict&&(saveCloudRead||Date.now()>=saveGateUntil))saveSetGate(false);
+  if(saveCloudRead||Date.now()>=saveGateUntil)saveSetGate(false);
   if(saveSyncQueued){saveNextTry=0;saveSyncQueued=false;}
  }
 }
 function savePull(){return saveSync(false);}
 function savePush(force=false){return saveSync(force);}
-async function saveResolveConflict(choice){
- if(!saveConflict||!vkReady||saveCloudBusy||state!=='menu'||!['cloud','local'].includes(choice))return false;
- if(typeof window.confirm==='function'&&!window.confirm(choice==='cloud'?'Использовать облачную версию? Локальная останется резервной копией на этом устройстве.':'Использовать локальную версию? Она заменит облачную; прежняя останется резервной копией на этом устройстве.'))return false;
- savePullBusy=saveCloudBusy=true;
- try{
-  const fresh=await saveReadRemote();
-  if(!fresh.ok){saveSyncStatus('Не удалось проверить облако · попробуй снова');return false;}
-  if(!saveSame(fresh.remote,saveConflictRemote)){saveConflictRemote=fresh.remote;saveWriteLocal(saveCurrent);saveSyncStatus('Облако снова изменилось · проверь выбор');return false;}
-  if(choice==='cloud'&&!fresh.remote){saveSyncStatus('Облачной копии нет · можно оставить локальную');return false;}
-  if(!saveArchive(saveCurrent,fresh.remote,'manual resolution')){saveSyncStatus('Не удалось создать резервную копию · выбор отменён');return false;}
-  saveConflict=false;saveConflictRemote=null;
-  if(choice==='cloud')saveAdopt(fresh.remote);
-  else{saveCurrent=saveRevision(saveCapture(),Math.max(saveCurrent.stamp,fresh.remote?.stamp||0),[fresh.remote,saveCurrent]);saveRememberBase(fresh.remote);}
-  saveWriteLocal(saveCurrent);saveSetGate(false);saveSyncStatus('Версия выбрана · синхронизация…');saveNextTry=0;
-  return true;
- }finally{savePullBusy=saveCloudBusy=false;if(!saveConflict)void saveSync(true);}
-}
 function saveTick(){
  const t=Date.now();if(t-saveLastTick<500)return;saveLastTick=t;
- if(saveLoading&&!saveConflict&&!savePullBusy&&t>=saveGateUntil)saveSetGate(false);
+ if(saveLoading&&!savePullBusy&&t>=saveGateUntil)saveSetGate(false);
  if(saveCurrent)saveCommit();
  if(vkReady&&!savePullBusy&&t>=saveNextTry)void saveSync();
 }
 function saveFlush(){if(!saveCurrent)return;saveCommit();if(vkReady)void saveSync(true);}
-function saveRefresh(){if(!vkEnvironment())return;saveNextTry=0;if(vkReady&&state==='menu'&&!saveConflict){saveGateUntil=Date.now()+6500;saveSetGate(true);}if(vkReady&&!savePullBusy)void saveSync(true);else if(savePullBusy)saveSyncQueued=true;}
-$('saveUseCloud')?.addEventListener('click',()=>void saveResolveConflict('cloud'));
-$('saveUseLocal')?.addEventListener('click',()=>void saveResolveConflict('local'));
+function saveRefresh(){if(!vkEnvironment())return;saveNextTry=0;if(vkReady&&state==='menu'){saveGateUntil=Date.now()+6500;saveSetGate(true);}if(vkReady&&!savePullBusy)void saveSync(true);else if(savePullBusy)saveSyncQueued=true;}
 addEventListener('focus',saveRefresh);
 addEventListener('pagehide',()=>{if(saveCurrent){recordProgress(true);saveFlush();}});

@@ -10,7 +10,7 @@ let state='menu',vkReady=true,vkGameReady=false,reviveBusy=false,wallet=0,best=0
 const window={location:{search:'?vk_user_id=42'},confirm:()=>true},vkEnvironment=()=>true,ownsSkin=i=>ownedSkins.has(i),updateInsuranceHUD=()=>{},recordProgress=()=>{};
 const localStorage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)};
 const vkCall=async(method,args)=>{if(!cloud.online)return null;if(method==='VKWebAppStorageGet')return {keys:[{key:args.keys[0],value:cloud.raw||''}]};if(method==='VKWebAppStorageSet'){cloud.raw=args.value;if(cloud.dropAck){cloud.dropAck=false;return null;}return {result:true};}return null;};`;
-const factory=new Function('cloud','disk',deviceFixture+'\n'+source+`\nsaveInitLocal();return {sync:()=>saveSync(true),gain:n=>{wallet+=n;saveCommit();},useInsurance:()=>{insuranceCount--;saveCommit();},grantInsurance:()=>{insuranceCount++;saveCommit();},status:()=>({wallet,insuranceCount,conflict:saveConflict,message:saveSyncMessage,base:saveCloudBase?.syncId}),save:()=>saveCurrent};`);
+const factory=new Function('cloud','disk',deviceFixture+'\n'+source+`\nsaveInitLocal();return {sync:()=>saveSync(true),gain:n=>{wallet+=n;saveCommit();},useInsurance:()=>{insuranceCount--;saveCommit();},grantInsurance:()=>{insuranceCount++;saveCommit();},status:()=>({wallet,insuranceCount,message:saveSyncMessage,base:saveCloudBase?.syncId}),save:()=>saveCurrent};`);
 const assert=(ok,label)=>{if(!ok)throw Error(label);console.log('PASS '+label);};
 const cloud={raw:'',online:true},diskA=new Map(),diskB=new Map();const a=factory(cloud,diskA);
 assert(await a.sync(),'initialize empty cloud');
@@ -26,5 +26,9 @@ const commonRaw=cloud.raw;a2.gain(11);b.gain(13);assert(await a2.sync(),'first b
 cloud.raw=commonRaw;assert(await b.sync(),'simulate competing write from same common revision');
 assert(await a2.sync()&&await b.sync()&&a2.status().wallet===189&&b.status().wallet===189,'recover competing writes using common ancestor');
 a2.useInsurance();b.useInsurance();assert(await a2.sync(),'first insurance spend synced');
-assert(!await b.sync()&&b.status().conflict&&JSON.parse(cloud.raw).data.insurance===0,'double spend preserved as conflict');
+assert(await b.sync()&&JSON.parse(cloud.raw).data.insurance===0,'double spend uses local snapshot automatically');
+assert(JSON.parse(diskB.get('crazy-horse-save-v2:vk-42:recovery')).some(x=>x.reason==='incompatible concurrent changes'),'displaced cloud snapshot archived');
+const legacyDisk=new Map(),legacy=JSON.parse(cloud.raw);legacy.data.wallet=777;delete legacy.syncId;delete legacy.syncParents;legacyDisk.set('crazy-horse-save-v2:vk-42',JSON.stringify({...legacy,syncLocal:{conflict:true}}));const legacyDevice=factory(cloud,legacyDisk);assert(await legacyDevice.sync()&&JSON.parse(cloud.raw).data.wallet===777,'legacy conflict automatically uploads local');
+const fresh=factory(cloud,new Map());assert(await fresh.sync()&&fresh.status().wallet===777,'new device restores cloud, not empty local');
+assert(await a2.sync()&&a2.status().wallet===777,'idle older device restores latest account state');
 console.log('OK: simulated VK synchronization');
