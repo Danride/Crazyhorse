@@ -83,8 +83,9 @@ assert.equal(run('(()=>{prevPlayerX=px=0;prevPlayerYaw=playerYaw=0;prevJumpY=jum
 assert.equal(run('trafficHardCap(false)'),104);
 assert(run('(()=>{let seen=new Set();for(let i=0;i<64;i++){resetBiomeRoute(-1,i*1234567);seen.add(biomeIndex(0));}return seen.size===4;})()'));
 assert.equal(run('Object.keys(HORSE_AUDIO_SAMPLES).length'),2);
-assert(run('NPC_VOICE_SAMPLES.length>=3&&NPC_VOICE_SAMPLES.every(c=>atob(c.data).length>1000)'));
-assert(run('(()=>{let a=npcVoiceMix({x:px-8,z:0}),b=npcVoiceMix({x:px+8,z:70});return a.pan<0&&b.pan>0&&a.gain>b.gain})()'));
+assert(run('typeof NPC_VOICE_SAMPLES==="undefined"&&typeof speakNpcLine==="function"'));
+assert(run('(()=>{const lines=[...NORMAL_LINES,...RUDE_LINES,...Object.values(MOOD_LINES).flat(),...Object.values(SOCIAL_LINES).flat(),...CRASH_LINES];return lines.length===197&&lines.every(s=>!/(жоп|задниц|говн|сук[аиуео]|бл[яе]д|нахрен|нахуй|хрен|съеб|ебан|долбо[её]б|обосра|придур|сволоч|засран|сортир|мать твою|мать их)/iu.test(s));})()'));
+assert(run('typeof loadPoliceAsset==="undefined"&&typeof policeArmor==="function"&&getHorseMesh(POLICE_MODEL_ID)===getHorseMesh(0)'));
 assert(run('(()=>{resetRunScore();awardScore("БЛИЗКИЙ ОБГОН");awardScore("ПОДРЕЗАЛ");let ok=runScore===30;resetCombo();ok=ok&&runScore===30;resetRunScore();return ok&&runScore===0;})()'));
 assert(run('!!sweepBox(0,-5,0,5,1,1)'));
 assert(run('(()=>{resetSpeechGate();let a={},b={};let ok=requestNpcSpeech(a,"A",false,0)&&!requestNpcSpeech(b,"B",false,0)&&!requestNpcSpeech(b,"B",true,4);resetSpeechGate();return ok;})()'));

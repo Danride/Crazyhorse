@@ -1,3 +1,3 @@
-# Police NPC asset
+# Police NPC
 
-The optional `police-horse.json` is the provided GLB baked to the game's vertex-animation format (Idle, Walk, Run, independent alternating red/blue lenses). Upload the generated file here to enable the exact model. Until present, the renderer uses a lightweight armored fallback based on the source armor bounds. This asset is NPC-only, outside the 15 player skins.
+The patrol permanently uses the existing black base horse (skin 0) with procedural armor, rider and alternating red/blue beacons from `src/render/police-horse.js`. No separate police model or external asset is requested. NPC ID 15 remains reserved outside the 14 player skins.
